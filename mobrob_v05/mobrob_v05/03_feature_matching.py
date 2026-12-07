@@ -40,7 +40,11 @@ class FeatureMatching(Node):
         self.flag_save_image = False
 
         self.matched_image = None
+        self.matched_msg = None
         self.flag_match_image = False
+
+        # Republish the last match result so rqt can show it whenever it subscribes
+        self.create_timer(0.5, self.republish_match)
 
         self.orb = cv2.ORB_create(nfeatures=int(self.get_parameter("max_features").value))
 
@@ -94,6 +98,7 @@ class FeatureMatching(Node):
                 image_msg.header = msg.header
 
                 # Publish the image
+                self.matched_msg = image_msg
                 self.matched_publisher.publish(image_msg)
             else:
                 self.get_logger().error("No previous image saved")
@@ -109,6 +114,10 @@ class FeatureMatching(Node):
 
         # Publish the image
         self.image_publisher.publish(image_msg)
+
+    def republish_match(self):
+        if self.matched_msg is not None:
+            self.matched_publisher.publish(self.matched_msg)
 
     def save_image_callback(self, request, response):
         self.get_logger().info("Service /save_image called")
